@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MYBIO — Smart Digital CV & Resume Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- Razorpay Checkout Script -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #0f172a; color: #f8fafc; }
+
+    :root {
+      --theme-primary: #1e3a8a;
+      --theme-secondary: #eff6ff;
+      --theme-accent: #2563eb;
+    }
+
+    .a4-page {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      color: #1e293b;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+      margin: 0 auto 24px auto;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .theme-bg { background-color: var(--theme-primary) !important; }
+    .theme-soft-bg { background-color: var(--theme-secondary) !important; }
+    .theme-text { color: var(--theme-primary) !important; }
+    .theme-border { border-color: var(--theme-accent) !important; }
+
+    @media print {
+      body { background: #ffffff !important; margin: 0; padding: 0; }
+      .no-print { display: none !important; }
+      .preview-wrapper { padding: 0 !important; margin: 0 !important; width: 100% !important; background: none !important; }
+      .a4-page {
+        box-shadow: none !important;
+        margin: 0 !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        page-break-after: always;
+      }
+      .a4-page:last-child { page-break-after: auto; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+
+    @media (max-width: 900px) {
+      .preview-scale-box { overflow-x: auto; padding-bottom: 16px; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="no-print bg-slate-900 border-b border-slate-800 px-4 py-3 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-extrabold text-white text-lg shadow">M</div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">MYBIO</h1>
+          <p class="text-[11px] text-slate-400">Digital Color CV & Resume Studio</p>
+        </div>
+      </div>
+
+      <!-- Page Color Theme Switcher -->
+      <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700">
+        <span class="text-xs text-slate-300 font-medium mr-1">Page Color:</span>
+        <button onclick="setTheme('#1e3a8a','#eff6ff','#2563eb')" class="w-5 h-5 rounded-full bg-blue-800 ring-2 ring-white/40 hover:scale-110 transition" title="Royal Blue"></button>
+        <button onclick="setTheme('#065f46','#ecfdf5','#059669')" class="w-5 h-5 rounded-full bg-emerald-800 ring-2 ring-white/40 hover:scale-110 transition" title="Emerald Green"></button>
+        <button onclick="setTheme('#881337','#fff1f2','#e11d48')" class="w-5 h-5 rounded-full bg-rose-900 ring-2 ring-white/40 hover:scale-110 transition" title="Burgundy Red"></button>
+        <button onclick="setTheme('#1e293b','#f1f5f9','#475569')" class="w-5 h-5 rounded-full bg-slate-800 ring-2 ring-white/40 hover:scale-110 transition" title="Executive Charcoal"></button>
+        <button onclick="setTheme('#581c87','#faf5ff','#9333ea')" class="w-5 h-5 rounded-full bg-purple-900 ring-2 ring-white/40 hover:scale-110 transition" title="Royal Purple"></button>
+      </div>
+
+      <!-- Download Buttons -->
+      <div class="flex items-center gap-2">
+        <button onclick="initiateDownload('image')" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow transition flex items-center gap-1.5">
+          <span>🖼️ Save Image</span>
+        </button>
+        <button onclick="initiateDownload('pdf')" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow transition flex items-center gap-1.5">
+          <span>📄 Master PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 p-4">
+
+    <!-- LEFT FORM PANEL -->
+    <section class="no-print lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 h-fit space-y-5">
+
+      <!-- 1. Page Length Selector -->
+      <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700">
+        <label class="block text-xs font-bold uppercase tracking-wider text-blue-400 mb-2">1. Select CV Page Length</label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="btn-page-1" onclick="setPageCount(1)" class="py-2.5 px-3 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-400 transition">
+            1 Page (Compact CV)
+          </button>
+          <button type="button" id="btn-page-2" onclick="setPageCount(2)" class="py-2.5 px-3 rounded-lg text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 transition">
+            2 Pages (Detailed CV)
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Main Target Role -->
+      <div class="bg-blue-950/40 p-3.5 rounded-xl border border-blue-800/60">
+        <label class="block text-xs font-bold uppercase tracking-wider text-blue-300 mb-1.5">2. Primary Work Category (Auto-Fill)</label>
+        <select id="workField" onchange="handleMainRoleChange()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500"></select>
+        <p class="text-[11px] text-blue-300/80 mt-1.5">✨ Category select karte hi Objective, Skills aur Strengths auto-fill honge. Aap neeche type ya paste bhi kar sakte hain.</p>
+      </div>
+
+      <!-- 3. Personal & Contact Details -->
+      <div class="space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-1">3. Personal & Contact Details</h2>
+
+        <div class="flex items-center gap-3">
+          <div class="w-16 h-16 rounded-xl bg-slate-800 border border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
+            <img id="formPhotoThumb" src="https://via.placeholder.com/150/1e293b/94a3b8?text=Photo" class="w-full h-full object-cover" alt="Preview">
+          </div>
+          <div class="flex-1">
+            <label class="block text-xs text-slate-300 mb-1">Upload Passport Size Photo</label>
+            <input type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="text-xs text-slate-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-blue-400 hover:file:bg-slate-700">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-slate-400">Full Name (Appears at Bottom Too)</label>
+            <input id="fullName" type="text" value="Mohamed Azghar" oninput="renderCV()" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+          </div>
+          <div>
+            <label class="text-xs text-slate-400">Phone / WhatsApp</label>
+            <input id="phone" type="text" value="+966 50 123 4567" oninput="renderCV()" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-slate-400">Email Address</label>
+            <input id="email" type="email" value="azghar.work@email.com" oninput="renderCV()" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+          </div>
+          <div>
+            <label class="text-xs text-slate-400">Nationality & DOB</label>
+            <input id="nationalityDob" type="text" value="Indian | DOB: 15-06-1994" oninput="renderCV()" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-slate-400">Country</label>
+            <select id="country" onchange="updateStates()" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="Saudi Arabia">Saudi Arabia</option>
+              <option value="India">India</option>
+              <option value="United Arab Emirates">United Arab Emirates</option>
+              <option value="Qatar">Qatar</option>
+              <option value="Oman">Oman</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-slate-400">State / Province</label>
+            <select id="state" onchange="renderCV()" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400">City, Area & Full Address</label>
+          <input id="address" type="text" value="Al Aqrabiyah, Al Khobar, Eastern Province" oninput="renderCV()" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+        </div>
+
+        <!-- ID Privacy Section -->
+        <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-700/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300">ID Verification (Optional)</span>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input id="maskIds" type="checkbox" checked onchange="renderCV()" class="rounded text-blue-600 focus:ring-0">
+              <span class="text-[11px] text-amber-400 font-medium">Show Last 4 Digits Only</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] text-slate-400">Passport Number</label>
+              <input id="passport" type="text" value="Z5849201" oninput="renderCV()" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400">Aadhaar / National ID</label>
+              <input id="aadhaar" type="text" value="482910498372" oninput="renderCV()" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Education & Languages -->
+      <div class="space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-1">4. Education & Languages</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-slate-400">Highest Qualification</label>
+            <select id="qualification" onchange="renderCV()" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="10th / High School Pass">10th / High School Pass</option>
+              <option value="12th / Higher Secondary">12th / Higher Secondary</option>
+              <option value="ITI / Technical Trade Certificate" selected>ITI / Technical Trade Certificate</option>
+              <option value="Diploma in Engineering / Management">Diploma in Engineering / Management</option>
+              <option value="Bachelor's Degree (B.E / B.Tech / B.Com / B.Sc)">Bachelor's Degree (B.E / B.Tech / B.Com)</option>
+              <option value="Master's Degree (M.Tech / MBA / M.Sc)">Master's Degree (M.Tech / MBA / M.Sc)</option>
+              <option value="MBBS / MD / Medical Degree">MBBS / MD / Medical Degree</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-slate-400">Institute / Year</label>
+            <input id="eduDetails" type="text" value="Govt. Technical Institute (2015)" oninput="renderCV()" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+          </div>
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Languages Known</label>
+          <input id="languages" type="text" value="English, Hindi, Arabic (Basic), Urdu, Kannada" oninput="renderCV()" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+        </div>
+      </div>
+
+      <!-- 5. Company-Wise Work Experience -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-1">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">5. Work Experience (Company + Role + Duties)</h2>
+          <button type="button" onclick="addExperience()" class="text-xs bg-blue-600 hover:bg-blue-500 text-white font-semibold px-2.5 py-1 rounded-md transition">
+            + Add Company
+          </button>
+        </div>
+        <div id="experienceList" class="space-y-3"></div>
+      </div>
+
+      <!-- 6. Career Objective, Skills & Strengths -->
+      <div class="space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-1">6. Objective, Skills & Core Strengths (Editable)</h2>
+        <div>
+          <label class="text-xs text-slate-400">Career Objective (Auto-Matched — Type or Paste)</label>
+          <textarea id="objectiveText" rows="3" oninput="renderCV()" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white leading-relaxed"></textarea>
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Key Technical & Job Skills (Comma Separated — Type or Paste)</label>
+          <textarea id="skillsText" rows="3" oninput="renderCV()" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></textarea>
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Additional Strengths & Certifications</label>
+          <textarea id="strengthsText" rows="2" oninput="renderCV()" class="w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></textarea>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT LIVE DIGITAL A4 PREVIEW -->
+    <section class="lg:col-span-7 preview-wrapper">
+      <div class="no-print flex items-center justify-between mb-3 px-1">
+        <span class="text-xs font-semibold text-slate-400">Live Digital A4 Preview (<span id="pageIndicatorText">1 Page Mode</span>)</span>
+        <span class="text-[11px] text-slate-500">Tip: In Master PDF dialog, enable "Background Graphics"</span>
+      </div>
+
+      <div id="captureArea" class="preview-scale-box"></div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // RAZORPAY PAYMENT SETTINGS (JAB RAZORPAY ACCOUNT BAN JAYE TO YAHAN UPDATE KAREIN)
+    // =========================================================================
+    const PAYMENT_CONFIG = {
+      ENABLE_PAYMENT: false, // <-- Live payment chalu karne ke liye ise true karein
+      RAZORPAY_KEY_ID: "rzp_live_YOUR_KEY_HERE", // <-- Yahan apni Razorpay Live Key paste karein
+      AMOUNT_INR: 99, // ₹99 Only
+      APP_NAME: "MYBIO Digital CV Studio"
+    };
+    // =========================================================================
+
+    let isPaidSession = false;
+
+    function initiateDownload(type) {
+      // Agar payment abhi band hai (Testing mode) ya user ₹99 pay kar chuka hai:
+      if (!PAYMENT_CONFIG.ENABLE_PAYMENT || isPaidSession) {
+        executeActualDownload(type);
+        return;
+      }
+
+      // Razorpay ₹99 Auto-Unlock Popup
+      const options = {
+        key: PAYMENT_CONFIG.RAZORPAY_KEY_ID,
+        amount: PAYMENT_CONFIG.AMOUNT_INR * 100, // Paise me (99 * 100 = 9900)
+        currency: "INR",
+        name: PAYMENT_CONFIG.APP_NAME,
+        description: "Master A4 Digital Color CV Download (PDF & PNG)",
+        handler: function (response) {
+          // Payment successful hote hi automatic download shuru!
+          isPaidSession = true;
+          executeActualDownload(type);
+        },
+        prefill: {
+          name: document.getElementById('fullName').value || "",
+          email: document.getElementById('email').value || "",
+          contact: document.getElementById('phone').value || ""
+        },
+        theme: { color: "#1e3a8a" }
+      };
+
+      const rzp = new Razorpay(options);
+      rzp.open();
+    }
+
+    function executeActualDownload(type) {
+      if (type === 'pdf') {
+        window.print();
+      } else {
+        downloadImage();
+      }
+    }
+
+    // 1. Country -> States Data
+    const locationData = {
+      "Saudi Arabia": ["Eastern Province (Dammam / Al Khobar)", "Riyadh Region", "Makkah Region (Jeddah)", "Madinah Region", "Qassim Region", "Asir Region", "Tabuk Region"],
+      "India": ["Karnataka", "Maharashtra", "Kerala", "Tamil Nadu", "Telangana", "Delhi NCR", "Uttar Pradesh", "Gujarat", "West Bengal", "Rajasthan"],
+      "United Arab Emirates": ["Dubai", "Abu Dhabi", "Sharjah", "Ajman", "Ras Al Khaimah", "Fujairah"],
+      "Qatar": ["Doha", "Al Rayyan", "Al Wakrah", "Al Khor"],
+      "Oman": ["Muscat", "Dhofar (Salalah)", "Al Batinah", "Sohar"]
+    };
+
+    // 2. Profession Database
+    const rolePresets = {
+      ac_tech: {
+        title: "AC & HVAC Technician",
+        positions: ["Senior AC Technician", "HVAC Technician", "Chiller & Central AC Technician", "AC Maintenance Foreman", "Assistant AC Technician"],
+        objective: "Dedicated and skilled AC & HVAC Technician with extensive hands-on experience in installation, preventive maintenance, fault troubleshooting, and repair of split, window, package, and central air conditioning systems. Committed to workplace safety and high-efficiency cooling performance.",
+        skills: "Split & Window AC Repair, Central HVAC Maintenance, Gas Charging (R22/R410A/R32), Compressor Replacement, Copper Piping & Brazing, Ducting Inspection, Electrical Control Wiring, Vacuum & Leak Testing",
+        strengths: "Quick fault diagnosis, zero-rework installation quality, strict adherence to HSE safety rules, and ability to work independently on commercial & residential sites.",
+        duties: "• Diagnosed and repaired electrical and mechanical faults in split, cassette, package, and central HVAC units.\n• Performed routine preventive maintenance, filter cleaning, coil pressure washing, and refrigerant gas charging.\n• Executed copper piping, brazing, vacuuming, and leak testing for new AC installations."
+      },
+      plumber: {
+        title: "Plumber & Pipe Fitter",
+        positions: ["Senior Plumber", "Industrial Pipe Fitter", "Maintenance Plumber", "Sanitary & Drainage Technician", "Plumbing Foreman"],
+        objective: "Experienced and reliable Plumber & Pipe Fitter skilled in residential, commercial, and industrial water supply systems, drainage networks, sanitary ware installation, and leak rectification.",
+        skills: "PPR, PVC, CPVC & Copper Piping, Sanitary Fixture Installation, Water Pump & Booster Maintenance, Drainage & Sewer Line Repair, Blueprint Reading, Pressure Testing, Bathroom & Kitchen Plumbing",
+        strengths: "Accurate pipe layout measurement, clean finishing, fast emergency leak resolution, and strong teamwork on large construction sites.",
+        duties: "• Installed and repaired PPR, PVC, CPVC, and copper water supply and drainage pipelines according to site drawings.\n• Fitted sanitary fixtures, water heaters, mixers, valves, and pressure booster pumps.\n• Conducted hydrostatic pressure testing and resolved underground and concealed pipe leakages."
+      },
+      electrician: {
+        title: "Industrial & Building Electrician",
+        positions: ["Senior Electrician", "Industrial Electrician", "Building Maintenance Electrician", "Electrical Foreman", "Assistant Electrician"],
+        objective: "Certified and safety-focused Electrician experienced in residential, commercial, and industrial wiring, DB panel dressing, fault finding, and preventive electrical maintenance.",
+        skills: "Single & Three-Phase Wiring, DB Panel Termination, Cable Tray & Conduit Installation, Megger & Multimeter Testing, Motor Control Circuits, Lighting & Power Systems, Fault Troubleshooting",
+        strengths: "Strict compliance with LOTO & PPE safety procedures, neat panel dressing, and fast short-circuit troubleshooting.",
+        duties: "• Installed, tested, and maintained electrical wiring, distribution boards (DB), lighting, and industrial power circuits.\n• Identified short circuits, earth faults, and overloaded breakers using diagnostic testing instruments.\n• Read electrical schematics and layout diagrams for new commercial and residential installations."
+      },
+      civil_eng: {
+        title: "Civil / Site Engineer",
+        positions: ["Senior Civil Engineer", "Site Execution Engineer", "QA/QC Civil Engineer", "Quantity Surveyor", "Junior Site Engineer"],
+        objective: "Detail-driven Civil Engineer with strong expertise in site execution, structural supervision, quantity surveying, and AutoCAD blueprint interpretation for residential and commercial infrastructure projects.",
+        skills: "Site Supervision, AutoCAD & Civil 3D, BOQ & Estimation, Concrete & Steel Quality Control, Structural Drawings, HSE Safety Compliance, Subcontractor Coordination, Project Scheduling",
+        strengths: "On-time project milestone delivery, strict quality assurance, and effective coordination between consultants, clients, and site workforce.",
+        duties: "• Supervised daily on-site construction activities ensuring strict adherence to structural drawings and specifications.\n• Inspected reinforcement steel, shuttering, and concrete pouring quality at every construction stage.\n• Prepared daily progress reports, material requisitions, and accurate quantity measurements (BOQ)."
+      },
+      software_eng: {
+        title: "Software Engineer / Developer",
+        positions: ["Full-Stack Developer", "Frontend Web Developer", "Backend Software Engineer", "Mobile App Developer", "Junior Software Engineer"],
+        objective: "Innovative Software Engineer experienced in designing, developing, and deploying scalable web and mobile applications. Passionate about clean architecture, responsive UI/UX, and high-performance APIs.",
+        skills: "JavaScript (ES6+), React, Node.js, HTML5/CSS3, Python, Firebase, REST APIs, Git & GitHub, SQL/NoSQL Databases, Cloud Deployment (Vercel/AWS)",
+        strengths: "Rapid prototyping, clean modular code, cross-device UI optimization, and strong problem-solving mindset.",
+        duties: "• Architected and developed responsive full-stack web applications and scalable RESTful backend services.\n• Collaborated with product teams to translate business requirements into clean, modular, maintainable code.\n• Optimized database queries and frontend performance, significantly reducing page load times."
+      },
+      doctor: {
+        title: "Doctor / Medical Practitioner",
+        positions: ["General Practitioner (GP)", "Resident Medical Officer", "Emergency Medicine Doctor", "Clinical Consultant", "Junior Doctor"],
+        objective: "Compassionate and detail-oriented Medical Practitioner dedicated to delivering evidence-based patient care, accurate clinical diagnosis, and comprehensive treatment plans in hospital and clinic environments.",
+        skills: "Clinical Diagnosis, Patient Consultation, Emergency & Acute Care, Electronic Medical Records (EMR), Preventive Medicine, Minor Surgical Procedures, Medical Ethics",
+        strengths: "Calm decision-making under emergency pressure, empathetic patient communication, and strict clinical accuracy.",
+        duties: "• Examined patients, recorded detailed medical histories, and ordered appropriate diagnostic lab and imaging tests.\n• Formulated personalized treatment plans and prescribed medications with clear patient guidance.\n• Managed acute medical emergencies and coordinated specialist referrals when required."
+      },
+      salesman: {
+        title: "Salesman / Retail Executive",
+        positions: ["Senior Sales Executive", "Showroom Salesman", "Outdoor B2B Sales Representative", "Store Supervisor", "Cashier & Sales Associate"],
+        objective: "Result-oriented and customer-focused Sales Executive with strong communication and negotiation skills. Proven ability to achieve monthly sales targets and build lasting client relationships.",
+        skills: "Customer Relationship Management, Retail & B2B Sales, Product Demonstration, POS Billing & Cash Handling, Inventory Management, Upselling & Cross-Selling, Multilingual Communication",
+        strengths: "High customer retention, persuasive product pitching, and consistent achievement of monthly revenue targets.",
+        duties: "• Greeted customers, understood their requirements, and recommended suitable products to maximize sales.\n• Consistently achieved and exceeded monthly sales quotas and showroom revenue targets.\n• Managed stock replenishment, barcode tagging, and attractive product display shelves."
+      },
+      driver: {
+        title: "Heavy / Light Vehicle Driver",
+        positions: ["Heavy Truck / Trailer Driver", "Light Vehicle / Company Driver", "Executive / Family Driver", "Delivery Van Driver", "Bus / Staff Transport Driver"],
+        objective: "Safety-conscious and punctual Professional Driver with a clean driving record and thorough knowledge of GCC and city road networks, GPS navigation, and vehicle preventive maintenance.",
+        skills: "Valid GCC Heavy/Light Driving License, Defensive Driving, GPS & Route Optimization, Vehicle Safety Inspection, Timely Cargo & Passenger Delivery, Traffic Rules Compliance",
+        strengths: "Zero-accident driving record, punctuality, polite demeanor, and strong familiarity with highway and city routes.",
+        duties: "• Safely transported passengers and commercial cargo across city and intercity routes strictly on schedule.\n• Conducted daily pre-trip vehicle inspections including engine oil, tire pressure, brakes, and lights.\n• Maintained accurate trip logbooks, fuel receipts, and delivery confirmation records."
+      },
+      accountant: {
+        title: "Accountant / Finance Officer",
+        positions: ["Senior Accountant", "General Ledger Accountant", "Accounts Payable/Receivable Officer", "VAT & Audit Executive", "Junior Accountant"],
+        objective: "Accurate and analytical Accountant experienced in general ledger management, accounts payable/receivable, VAT filing, bank reconciliation, and financial reporting.",
+        skills: "Tally Prime & ERP, MS Excel (Advanced), VAT & Tax Compliance, Bank Reconciliation, Accounts Payable/Receivable, Payroll Processing, Financial Statements",
+        strengths: "100% reconciliation accuracy, timely tax compliance, and strong financial data organization.",
+        duties: "• Managed daily accounting entries, vendor invoices, customer billing, and bank reconciliations.\n• Prepared monthly profit & loss statements, balance sheets, and cash flow reports.\n• Assisted with VAT return preparation, audit documentation, and staff payroll processing."
+      },
+      general_labor: {
+        title: "General Helper / Construction & Warehouse Labor",
+        positions: ["General Helper", "Construction Site Worker", "Warehouse Loader & Packer", "Technical Helper", "Material Handler"],
+        objective: "Hardworking, physically fit, and reliable General Worker experienced in material handling, loading/unloading, site assistance, and warehouse organization.",
+        skills: "Loading & Unloading, Material Handling, Warehouse Packing & Sorting, Site Cleaning & Support, Basic Hand Tools, Safety Gear Compliance",
+        strengths: "High physical stamina, punctuality, willingness to work overtime, and strict adherence to supervisor instructions.",
+        duties: "• Assisted technicians, masons, and engineers with material movement and daily site preparation.\n• Safely loaded, unloaded, and organized warehouse inventory and construction materials.\n• Maintained clean, hazard-free work areas and followed all workplace safety rules."
+      }
+    };
+
+    let pageCount = 1;
+    let photoDataUrl = "https://via.placeholder.com/150/1e293b/94a3b8?text=PHOTO";
+    let experiences = [
+      {
+        company: "Al Majd Technical Services Co.",
+        category: "ac_tech",
+        position: "Senior AC Technician",
+        start: "2021-03",
+        end: "Present",
+        duties: rolePresets.ac_tech.duties
+      },
+      {
+        company: "CoolTech Solutions India",
+        category: "ac_tech",
+        position: "HVAC Technician",
+        start: "2017-06",
+        end: "2021-01",
+        duties: "• Installed and serviced residential split and window air conditioners.\n• Performed gas leak detection, brazing, and compressor replacements.\n• Provided on-site customer support and preventive maintenance."
+      }
+    ];
+
+    window.onload = () => {
+      populateMainRoleDropdown();
+      updateStates();
+      renderExperienceInputs();
+      handleMainRoleChange();
+    };
+
+    function populateMainRoleDropdown() {
+      const sel = document.getElementById('workField');
+      sel.innerHTML = Object.keys(rolePresets).map(key =>
+        `<option value="${key}">${rolePresets[key].title}</option>`
+      ).join('');
+    }
+
+    function setTheme(primary, secondary, accent) {
+      document.documentElement.style.setProperty('--theme-primary', primary);
+      document.documentElement.style.setProperty('--theme-secondary', secondary);
+      document.documentElement.style.setProperty('--theme-accent', accent);
+    }
+
+    function setPageCount(count) {
+      pageCount = count;
+      document.getElementById('pageIndicatorText').innerText = count === 1 ? "1 Page Mode" : "2 Pages Mode";
+      const btn1 = document.getElementById('btn-page-1');
+      const btn2 = document.getElementById('btn-page-2');
+      if (count === 1) {
+        btn1.className = "py-2.5 px-3 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-400 transition";
+        btn2.className = "py-2.5 px-3 rounded-lg text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 transition";
+      } else {
+        btn2.className = "py-2.5 px-3 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-400 transition";
+        btn1.className = "py-2.5 px-3 rounded-lg text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 transition";
+      }
+      renderCV();
+    }
+
+    function updateStates() {
+      const country = document.getElementById('country').value;
+      const stateSelect = document.getElementById('state');
+      stateSelect.innerHTML = "";
+      (locationData[country] || []).forEach(st => {
+        const opt = document.createElement('option');
+        opt.value = st;
+        opt.innerText = st;
+        stateSelect.appendChild(opt);
+      });
+      renderCV();
+    }
+
+    function handleMainRoleChange() {
+      const key = document.getElementById('workField').value;
+      const preset = rolePresets[key];
+      if (preset) {
+        document.getElementById('objectiveText').value = preset.objective;
+        document.getElementById('skillsText').value = preset.skills;
+        document.getElementById('strengthsText').value = preset.strengths;
+      }
+      renderCV();
+    }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        photoDataUrl = ev.target.result;
+        document.getElementById('formPhotoThumb').src = photoDataUrl;
+        renderCV();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderExperienceInputs() {
+      const container = document.getElementById('experienceList');
+      container.innerHTML = "";
+
+      experiences.forEach((exp, idx) => {
+        const preset = rolePresets[exp.category] || rolePresets.ac_tech;
+        const categoryOptions = Object.keys(rolePresets).map(k =>
+          `<option value="${k}" ${exp.category === k ? 'selected' : ''}>${rolePresets[k].title}</option>`
+        ).join('');
+
+        const positionOptions = preset.positions.map(pos =>
+          `<option value="${pos}" ${exp.position === pos ? 'selected' : ''}>${pos}</option>`
+        ).join('');
+
+        const div = document.createElement('div');
+        div.className = "bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 space-y-2.5";
+        div.innerHTML = `
+          <div class="flex justify-between items-center">
+            <span class="text-[11px] font-bold text-blue-400 uppercase tracking-wider">Company #${idx + 1}</span>
+            ${experiences.length > 1 ? `<button type="button" onclick="removeExperience(${idx})" class="text-[11px] text-rose-400 hover:underline">Remove</button>` : ''}
+          </div>
+
+          <div>
+            <label class="text-[10px] text-slate-400">Company Name</label>
+            <input type="text" value="${exp.company}" oninput="updateExp(${idx}, 'company', this.value)" placeholder="Enter Company Name" class="w-full mt-0.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-400">Work Category (Auto-Duties)</label>
+              <select onchange="changeExpCategory(${idx}, this.value)" class="w-full mt-0.5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                ${categoryOptions}
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">Position / Designation</label>
+              <select onchange="updateExp(${idx}, 'position', this.value)" class="w-full mt-0.5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                ${positionOptions}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-400">Start Date</label>
+              <input type="text" value="${exp.start}" oninput="updateExp(${idx}, 'start', this.value)" placeholder="YYYY-MM" class="w-full mt-0.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white">
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">End Date</label>
+              <input type="text" value="${exp.end}" oninput="updateExp(${idx}, 'end', this.value)" placeholder="YYYY-MM or Present" class="w-full mt-0.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white">
+            </div>
+          </div>
+
+          <div>
+            <label class="text-[10px] text-slate-400">Work Responsibilities at This Company (Auto-Filled — Type/Paste)</label>
+            <textarea rows="3" oninput="updateExp(${idx}, 'duties', this.value)" class="w-full mt-0.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white leading-relaxed">${exp.duties}</textarea>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function changeExpCategory(index, newCat) {
+      experiences[index].category = newCat;
+      const preset = rolePresets[newCat];
+      if (preset) {
+        experiences[index].position = preset.positions[0];
+        experiences[index].duties = preset.duties;
+      }
+      renderExperienceInputs();
+      renderCV();
+    }
+
+    function addExperience() {
+      const mainCat = document.getElementById('workField').value;
+      const preset = rolePresets[mainCat] || rolePresets.ac_tech;
+      experiences.push({
+        company: "New Company Name",
+        category: mainCat,
+        position: preset.positions[0],
+        start: "2019-01",
+        end: "2021-01",
+        duties: preset.duties
+      });
+      renderExperienceInputs();
+      renderCV();
+    }
+
+    function removeExperience(index) {
+      experiences.splice(index, 1);
+      renderExperienceInputs();
+      renderCV();
+    }
+
+    function updateExp(index, field, value) {
+      experiences[index][field] = value;
+      renderCV();
+    }
+
+    function formatIdNumber(val, mask) {
+      const clean = (val || "").trim();
+      if (!clean) return "Not Provided";
+      if (!mask || clean.length <= 4) return clean;
+      return "XXXX-XXXX-" + clean.slice(-4);
+    }
+
+    function renderCV() {
+      const name = document.getElementById('fullName').value || "Your Name";
+      const roleKey = document.getElementById('workField').value;
+      const roleTitle = rolePresets[roleKey]?.title || "Professional";
+      const phone = document.getElementById('phone').value;
+      const email = document.getElementById('email').value;
+      const nationalityDob = document.getElementById('nationalityDob').value;
+      const country = document.getElementById('country').value;
+      const state = document.getElementById('state').value;
+      const address = document.getElementById('address').value;
+      const mask = document.getElementById('maskIds').checked;
+      const passport = formatIdNumber(document.getElementById('passport').value, mask);
+      const aadhaar = formatIdNumber(document.getElementById('aadhaar').value, mask);
+      const qualification = document.getElementById('qualification').value;
+      const eduDetails = document.getElementById('eduDetails').value;
+      const languages = document.getElementById('languages').value;
+      const objective = document.getElementById('objectiveText').value;
+      const skillsRaw = document.getElementById('skillsText').value;
+      const strengths = document.getElementById('strengthsText').value;
+
+      const skillsList = skillsRaw.split(',').map(s => s.trim()).filter(Boolean);
+
+      const expCardsHTML = experiences.map(e => {
+        const catLabel = rolePresets[e.category]?.title || "";
+        const dutiesLines = (e.duties || "").split('\n').filter(Boolean).map(line =>
+          `<p class="text-[11px] text-slate-700 leading-relaxed">${line}</p>`
+        ).join('');
+
+        return `
+          <div class="mb-3.5 bg-slate-50/90 border border-slate-200 border-l-4 theme-border rounded-r-lg p-3">
+            <div class="flex flex-wrap justify-between items-baseline gap-1">
+              <div>
+                <h4 class="font-bold text-xs text-slate-900">${e.position} <span class="text-[10px] font-semibold theme-text">(${catLabel})</span></h4>
+                <p class="text-[11px] font-semibold text-slate-600">${e.company}</p>
+              </div>
+              <span class="text-[11px] font-bold theme-soft-bg theme-text px-2 py-0.5 rounded border theme-border">${e.start} — ${e.end}</span>
+            </div>
+            <div class="mt-1.5 space-y-0.5">
+              ${dutiesLines}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const skillsHTML = skillsList.map(sk => `
+        <span class="inline-block theme-soft-bg theme-text border theme-border text-[11px] font-semibold px-2.5 py-1 rounded-md mr-1.5 mb-1.5">${sk}</span>
+      `).join('');
+
+      const headerBlock = `
+        <div class="theme-bg text-white px-7 py-6 flex items-center justify-between gap-5">
+          <div class="flex-1">
+            <span class="inline-block bg-white/15 text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded mb-1.5">CURRICULUM VITAE</span>
+            <h1 class="text-3xl font-extrabold tracking-tight uppercase leading-tight">${name}</h1>
+            <p class="text-sm font-semibold text-white/90 mt-0.5">${roleTitle}</p>
+            <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-white/85">
+              <div>📞 ${phone}</div>
+              <div>✉️ ${email}</div>
+              <div class="sm:col-span-2">📍 ${address}, ${state}, ${country}</div>
+            </div>
+          </div>
+          <div class="w-28 h-32 rounded-xl overflow-hidden border-4 border-white/25 bg-white shrink-0 shadow-md">
+            <img src="${photoDataUrl}" class="w-full h-full object-cover" alt="Profile">
+          </div>
+        </div>
+      `;
+
+      const personalDetailsStrip = `
+        <div class="theme-soft-bg border-b border-slate-200 px-7 py-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+          <div><span class="text-slate-500 block">Personal Info</span><strong class="text-slate-800">${nationalityDob}</strong></div>
+          <div><span class="text-slate-500 block">Passport No.</span><strong class="text-slate-800">${passport}</strong></div>
+          <div><span class="text-slate-500 block">National / Aadhaar ID</span><strong class="text-slate-800">${aadhaar}</strong></div>
+          <div><span class="text-slate-500 block">Languages</span><strong class="text-slate-800">${languages}</strong></div>
+        </div>
+      `;
+
+      const closingSignatureBlock = `
+        <div class="px-7 py-4 bg-slate-50 border-t border-slate-200 mt-auto">
+          <p class="text-[11px] text-slate-600 italic mb-3">
+            <strong>Declaration:</strong> I hereby declare that all the information provided above is true and accurate to the best of my knowledge and belief.
+          </p>
+          <div class="flex justify-between items-end text-xs">
+            <div class="text-slate-600">
+              <div><strong>Place:</strong> ${state}, ${country}</div>
+              <div><strong>Date:</strong> ${new Date().toLocaleDateString('en-GB')}</div>
+            </div>
+            <div class="text-right">
+              <p class="text-[11px] text-slate-500 mb-3">Yours Faithfully,</p>
+              <p class="text-sm font-extrabold uppercase tracking-wide theme-text border-t border-slate-400 pt-1 px-2">${name}</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const container = document.getElementById('captureArea');
+
+      if (pageCount === 1) {
+        container.innerHTML = `
+          <div class="a4-page">
+            <div>
+              ${headerBlock}
+              ${personalDetailsStrip}
+              <div class="px-7 py-4 space-y-4">
+                <div>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider theme-text border-b-2 theme-border pb-1 mb-1.5">Career Objective</h3>
+                  <p class="text-xs text-slate-700 leading-relaxed">${objective}</p>
+                </div>
+
+                <div>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider theme-text border-b-2 theme-border pb-1 mb-2">Core Technical & Professional Skills</h3>
+                  <div>${skillsHTML}</div>
+                </div>
+
+                <div>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider theme-text border-b-2 theme-border pb-1 mb-2">Work Experience & Responsibilities</h3>
+                  ${expCardsHTML}
+                </div>
+
+                <div class="grid grid-cols-12 gap-4 pt-1">
+                  <div class="col-span-6 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <h3 class="text-[11px] font-extrabold uppercase tracking-wider theme-text mb-1">Education & Qualification</h3>
+                    <p class="text-xs font-bold text-slate-900">${qualification}</p>
+                    <p class="text-[11px] text-slate-600">${eduDetails}</p>
+                  </div>
+                  <div class="col-span-6 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <h3 class="text-[11px] font-extrabold uppercase tracking-wider theme-text mb-1">Core Strengths</h3>
+                    <p class="text-[11px] text-slate-700 leading-snug">${strengths}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${closingSignatureBlock}
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <!-- PAGE 1 -->
+          <div class="a4-page">
+            <div>
+              ${headerBlock}
+              ${personalDetailsStrip}
+              <div class="px-7 py-5 space-y-5">
+                <div>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider theme-text border-b-2 theme-border pb-1 mb-2">Professional Career Objective</h3>
+                  <p class="text-xs text-slate-700 leading-relaxed">${objective}</p>
+                </div>
+
+                <div>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider theme-text border-b-2 theme-border pb-1 mb-2.5">Core Technical & Professional Skills</h3>
+                  <div>${skillsHTML}</div>
+                </div>
+
+                <div>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider theme-text border-b-2 theme-border pb-1 mb-2.5">Detailed Employment History</h3>
+                  ${expCardsHTML}
+                </div>
+              </div>
+            </div>
+            <div class="px-7 py-3 bg-slate-50 border-t border-slate-200 flex justify-between text-[11px] text-slate-500">
+              <span>${name} — ${roleTitle}</span>
+              <span class="font-bold theme-text">Page 1 of 2</span>
+            </div>
+          </div>
+
+          <!-- PAGE 2 -->
+          <div class="a4-page">
+            <div>
+              <div class="theme-bg text-white px-7 py-4 flex justify-between items-center">
+                <div>
+                  <h2 class="text-lg font-bold uppercase">${name}</h2>
+                  <p class="text-xs text-white/80">${roleTitle} — Qualifications & Verification Dossier</p>
+                </div>
+                <span class="text-xs font-semibold bg-white/15 px-3 py-1 rounded">Page 2 of 2</span>
+              </div>
+
+              <div class="px-7 py-6 space-y-5">
+                <div>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider theme-text border-b-2 theme-border pb-1 mb-2.5">Academic & Technical Qualifications</h3>
+                  <div class="theme-soft-bg p-4 rounded-xl border theme-border">
+                    <h4 class="font-bold text-sm text-slate-900">${qualification}</h4>
+                    <p class="text-xs text-slate-600 mt-0.5">${eduDetails}</p>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider theme-text border-b-2 theme-border pb-1 mb-2.5">Key Strengths & Work Ethic</h3>
+                  <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <p class="text-xs text-slate-700 leading-relaxed">${strengths}</p>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider theme-text border-b-2 theme-border pb-1 mb-2.5">Complete Personal & Verification Details</h3>
+                  <div class="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div><span class="text-slate-500">Full Name:</span> <strong>${name}</strong></div>
+                    <div><span class="text-slate-500">Nationality & DOB:</span> <strong>${nationalityDob}</strong></div>
+                    <div><span class="text-slate-500">Passport Number:</span> <strong>${passport}</strong></div>
+                    <div><span class="text-slate-500">National / Aadhaar ID:</span> <strong>${aadhaar}</strong></div>
+                    <div><span class="text-slate-500">Phone / WhatsApp:</span> <strong>${phone}</strong></div>
+                    <div><span class="text-slate-500">Email Address:</span> <strong>${email}</strong></div>
+                    <div class="col-span-2"><span class="text-slate-500">Current Address:</span> <strong>${address}, ${state}, ${country}</strong></div>
+                    <div class="col-span-2"><span class="text-slate-500">Languages Known:</span> <strong>${languages}</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            ${closingSignatureBlock}
+          </div>
+        `;
+      }
+    }
+
+    async function downloadImage() {
+      const pages = document.querySelectorAll('.a4-page');
+      for (let i = 0; i < pages.length; i++) {
+        const canvas = await html2canvas(pages[i], { scale: 2, useCORS: true });
+        const link = document.createElement('a');
+        link.download = `MYBIO_CV_Page_${i + 1}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      }
+    }
+  </script>
+</body>
+</html>
